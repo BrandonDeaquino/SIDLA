@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Autorizar TV - SIDLA</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #0B1121; color: white; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .card { background-color: #151E32; padding: 30px; border-radius: 16px; width: 90%; max-width: 400px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
+        input { width: 100%; padding: 12px; margin: 10px 0; border-radius: 8px; border: 1px solid #00E5FF; background: #0B1121; color: white; box-sizing: border-box; font-size: 16px; }
+        button { width: 100%; padding: 14px; background-color: #00E676; font-weight: bold; font-size: 16px; cursor: pointer; border: none; border-radius: 8px; margin-top: 15px; color: black; }
+        #mensaje { color: #00E5FF; margin-top: 15px; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <div class="card" id="loginCard">
+        <h2 style="color: #00E5FF;">Vincular TV</h2>
+        <p style="color: #94A3B8; font-size: 14px;">Ingresa tus datos para acceder en la pantalla.</p>
+        
+        <input type="email" id="email" placeholder="Correo electrónico">
+        <input type="password" id="password" placeholder="Contraseña">
+        <button onclick="mandarDatosATV()">Ingresar a la TV</button>
+        
+        <p id="mensaje"></p>
+    </div>
+
+    <!-- SDK de Firebase -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        // ¡¡¡CAMBIA ESTO POR TUS DATOS DE FIREBASE!!!
+        const firebaseConfig = {
+            apiKey: "AIzaSyAmGIhHF7rd9pJdwu1om6rHnTM4mSEDKQY",
+            authDomain: "redsocial-45f2a.firebaseapp.com",
+            projectId: "redsocial-45f2a",
+            storageBucket: "redsocial-45f2a.firebasestorage.app",
+            messagingSenderId: "176040812494",
+            appId: "1:176040812494:web:5b9f4a2dc7e085695e959f"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // Extrae el ?token=XYZ de la barra de direcciones
+        const urlParams = new URLSearchParams(window.location.search);
+        const tvToken = urlParams.get('token');
+
+        window.mandarDatosATV = async function() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const msgDiv = document.getElementById('mensaje');
+
+            if (!tvToken) {
+                msgDiv.innerHTML = "❌ Error: No se detectó ningún código QR. Escanea desde la TV.";
+                return;
+            }
+            if (!email || !password) {
+                msgDiv.innerHTML = "⚠️ Por favor, llena ambos campos.";
+                return;
+            }
+
+            msgDiv.innerHTML = "⏳ Conectando con la TV...";
+
+            try {
+                // Va al documento de la TV en Firestore y le deja los datos
+                const docRef = doc(db, "tv_logins", tvToken);
+                await updateDoc(docRef, {
+                    status: "approved",
+                    email: email,
+                    password: password
+                });
+
+                document.getElementById('loginCard').innerHTML = `
+                    <h2 style='color:#00E676;'>✅ ¡TV Conectada!</h2>
+                    <p style='color: #94A3B8;'>Ya puedes guardar tu celular. La sesión se inició en la pantalla.</p>
+                `;
+            } catch (error) {
+                msgDiv.innerHTML = "❌ Error al conectar: " + error.message;
+            }
+        };
+    </script>
+</body>
+</html>
